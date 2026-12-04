@@ -690,6 +690,60 @@ arm_cmsis_nn_status arm_nn_mat_mult_nt_t_s8(const int8_t *lhs,
                                             const int32_t row_address_offset,
                                             const int32_t lhs_cols_offset);
 
+/**
+ * @brief Select the Helium 4-row GEMM for fully connected s8.
+ *
+ * Thresholds were measured on a Cortex-M85 with Helium and a 16 KB data cache
+ * (FPB-RA8E1, 360 MHz). They are not claimed to be optimal for Cortex-M55 or
+ * Cortex-M52. Non-MVE targets always return zero so the existing GEMV path is
+ * unchanged. filter_offset must be zero because the tiled GEMM has no
+ * filter-offset term.
+ */
+__STATIC_FORCEINLINE int arm_nn_fc_s8_use_tiled_gemm(const int32_t batch,
+                                                     const int32_t accum_depth,
+                                                     const int32_t out_depth,
+                                                     const int32_t filter_offset)
+{
+#if defined(ARM_MATH_MVEI)
+    return (filter_offset == 0) && (batch >= 4) && ((accum_depth >= 24) || (out_depth <= 16));
+#else
+    (void)batch;
+    (void)accum_depth;
+    (void)out_depth;
+    (void)filter_offset;
+    return 0;
+#endif
+}
+
+#if defined(ARM_MATH_MVEI)
+/**
+ * @brief Fully connected adaptation of the Helium four-row GEMM.
+ *
+ * The weight load is the first instruction of the low-overhead loop, and the
+ * prefetch before letp is removed. A partial tail is predicated by wlstp, so
+ * this entry does not read past the caller-provided input or weight tensors.
+ * per_tensor broadcasts dst_multipliers[0] and dst_shifts[0]. Convolution keeps
+ * arm_nn_mat_mult_nt_t_s8, whose 16-byte RHS read is covered by its own scratch
+ * padding, so this adaptation cannot change convolution.
+ */
+arm_cmsis_nn_status arm_nn_fc_mat_mult_nt_t_s8(const int8_t *lhs,
+                                               const int8_t *rhs,
+                                               const int32_t *bias,
+                                               int8_t *dst,
+                                               const int32_t *dst_multipliers,
+                                               const int32_t *dst_shifts,
+                                               const int32_t lhs_rows,
+                                               const int32_t rhs_rows,
+                                               const int32_t rhs_cols,
+                                               const int32_t lhs_offset,
+                                               const int32_t dst_offset,
+                                               const int32_t activation_min,
+                                               const int32_t activation_max,
+                                               const int32_t row_address_offset,
+                                               const int32_t lhs_cols_offset,
+                                               const int per_tensor);
+#endif
+
 #if ARM_NN_ENABLE_AOT
 /**
  * @brief MVE s8 matrix multiplication using bias with the LHS-offset contribution already included
