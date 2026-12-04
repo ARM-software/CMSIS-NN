@@ -21,8 +21,8 @@
  * Title:        arm_fully_connected_s8
  * Description:  Fully connected function compatible with TF Lite.
  *
- * $Date:        6 February 2024
- * $Revision:    V.5.3.0
+ * $Date:        03 December 2026
+ * $Revision:    V.5.4.0
  *
  * Target :  Arm(R) M-Profile Architecture
  *
@@ -71,6 +71,33 @@ arm_cmsis_nn_status arm_fully_connected_s8(const cmsis_nn_context *ctx,
 #endif
 
     const int32_t *kernel_sum = (const int32_t *)ctx->buf;
+
+#if defined(ARM_MATH_MVEI)
+    /* Four-row Helium GEMM reuses each weight vector across the batch.
+     * arm_nn_fc_s8_use_tiled_gemm() is the Cortex-M85 threshold.
+     * arm_nn_fc_mat_mult_nt_t_s8 is a simple adaptation of that GEMM: the
+     * weight load moves into the loop and the 16-byte prefetch is removed.
+     * Convolution still calls arm_nn_mat_mult_nt_t_s8, so this cannot regress it. */
+    if (arm_nn_fc_s8_use_tiled_gemm(input_dims->n, filter_dims->n, output_dims->c, fc_params->filter_offset))
+    {
+        return arm_nn_fc_mat_mult_nt_t_s8(input,
+                                          kernel,
+                                          bias,
+                                          output,
+                                          &quant_params->multiplier,
+                                          &quant_params->shift,
+                                          input_dims->n,
+                                          output_dims->c,
+                                          filter_dims->n,
+                                          fc_params->input_offset,
+                                          fc_params->output_offset,
+                                          fc_params->activation.min,
+                                          fc_params->activation.max,
+                                          output_dims->c,
+                                          filter_dims->n,
+                                          1);
+    }
+#endif
 
     while (batch_cnt)
     {
