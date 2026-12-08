@@ -1,0 +1,226 @@
+# SPDX-FileCopyrightText: Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
+# SPDX-License-Identifier: Apache-2.0
+
+name: Prepare CMSIS-NN release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (X.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cmsis-nn-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Prepare, build and finalize
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: cmsis-nn-release
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+      release_commit: ${{ steps.prepare.outputs.commit }}
+    env:
+      VERSION: ${{ inputs.version }}
+      PDSC: ARM.CMSIS-NN.pdsc
+
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Check out the dispatch commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Authorize the caller and set Git identity
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.CMSIS_NN_RELEASE_TOKEN }}
+        run: |
+          source .github/scripts/release-github.sh
+          actor=$(release_caller)
+          IFS=$'\t' read -r login account_id <<< "$actor"
+          git config user.name "$login"
+          git config user.email "$account_id+$login@users.noreply.github.com"
+
+      - name: Validate the version and repository state
+        id: validate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.CMSIS_NN_RELEASE_TOKEN }}
+        run: |
+          source .github/scripts/release-github.sh
+          next_version=$(python3 .github/scripts/release.py validate "$PDSC" "$VERSION")
+          tag="v$VERSION"
+          remote_main=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ "${remote_main%%$'\t'*}" != "$GITHUB_SHA" ]]; then
+            echo "main has moved since this run was dispatched." >&2
+            exit 1
+          fi
+          remote_tag=$(git ls-remote origin "refs/tags/$tag")
+          release=$(find_release "$tag")
+          if [[ -n "$remote_tag" || "$release" != null ]]; then
+            echo "A tag or release already exists for $tag." >&2
+            exit 1
+          fi
+          printf 'version=%s\nnext_version=%s\n' "$VERSION" "$next_version" >> "$GITHUB_OUTPUT"
+
+      - name: Install XML utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libxml2-utils
+
+      - name: Prepare the release commit and tag
+        id: prepare
+        shell: bash
+        run: |
+          tag="v$VERSION"
+          python3 .github/scripts/release.py sync-component "$PDSC" "$VERSION"
+          ./gen_pack.sh --mode prepare --version "$VERSION" --tag
+          commit=$(git rev-parse HEAD)
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "$PDSC"
+          test "$(git cat-file -t "refs/tags/$tag")" = tag
+          test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$commit"
+          mkdir "$RUNNER_TEMP/release"
+          git show "$commit:$PDSC" > "$RUNNER_TEMP/tagged.pdsc"
+          python3 .github/scripts/release.py verify "$RUNNER_TEMP/tagged.pdsc" "$VERSION" \
+            --tag "$tag" --notes "$RUNNER_TEMP/release/release-notes.md"
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Build the tagged pack
+        uses: Open-CMSIS-Pack/gen-pack-action@9cab2ab138e909e93a3f051ab9a4675b52843a25 # main
+        with:
+          doxygen-version: 1.9.6
+          packchk-version: 1.4.1
+          gen-pack-script: ./gen_pack.sh --mode build
+          gh-pages-branch: ''
+
+      - name: Verify the pack and finalize main
+        shell: bash
+        env:
+          NEXT_VERSION: ${{ steps.validate.outputs.next_version }}
+          RELEASE_COMMIT: ${{ steps.prepare.outputs.commit }}
+        run: |
+          archive="ARM.CMSIS-NN.$VERSION.pack"
+          python3 .github/scripts/release.py verify-pack "output/$archive" "$RUNNER_TEMP/tagged.pdsc"
+          cp "output/$archive" "$RUNNER_TEMP/release/"
+          python3 .github/scripts/release.py sync-component "$PDSC" "$NEXT_VERSION"
+          ./gen_pack.sh --mode finalize --commit
+          python3 .github/scripts/release.py verify "$PDSC" "$NEXT_VERSION"
+          test "$(git rev-parse HEAD^)" = "$RELEASE_COMMIT"
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = "$PDSC"
+          test "$(git rev-parse "refs/tags/v$VERSION^{commit}")" = "$RELEASE_COMMIT"
+
+      - name: Save the pack and notes for the draft
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ steps.validate.outputs.version }}
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+      - name: Push the finalization commit and release tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.CMSIS_NN_RELEASE_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          source .github/scripts/release-github.sh
+          release_caller >/dev/null
+          tag="v$VERSION"
+          remote_main=$(git ls-remote --exit-code origin refs/heads/main)
+          test "${remote_main%%$'\t'*}" = "$GITHUB_SHA"
+          remote_tag=$(git ls-remote origin "refs/tags/$tag")
+          release=$(find_release "$tag")
+          if [[ -n "$remote_tag" || "$release" != null ]]; then
+            echo "A tag or release already exists for $tag." >&2
+            exit 1
+          fi
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --atomic origin \
+            HEAD:refs/heads/main "refs/tags/$tag:refs/tags/$tag"
+
+  draft:
+    name: Draft the GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: cmsis-nn-release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      RELEASE_COMMIT: ${{ needs.build.outputs.release_commit }}
+
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Check out release helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Authorize the caller
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.CMSIS_NN_RELEASE_TOKEN }}
+        run: |
+          source .github/scripts/release-github.sh
+          release_caller >/dev/null
+
+      - name: Download the verified release pack and notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ needs.build.outputs.version }}
+          path: ${{ runner.temp }}/release
+
+      - name: Create or resume the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source .github/scripts/release-github.sh
+          tag="v$VERSION"
+          title="CMSIS-NN $VERSION"
+          archive="ARM.CMSIS-NN.$VERSION.pack"
+          pack="$RUNNER_TEMP/release/$archive"
+          notes="$RUNNER_TEMP/release/release-notes.md"
+          test "$(release_tag_commit "$tag")" = "$RELEASE_COMMIT"
+          archive_sha=$(sha256sum "$pack")
+          digest="sha256:${archive_sha%% *}"
+          release=$(find_release "$tag")
+          if [[ "$release" == null ]]; then
+            gh release create "$tag" --draft --verify-tag --target "$RELEASE_COMMIT" \
+              --title "$title" --notes-file "$notes"
+            release=$(find_release "$tag")
+          fi
+          if ! jq -e --arg title "$title" --rawfile notes "$notes" '
+            .draft and .name == $title and
+            ((.body // "" | rtrimstr("\n")) == ($notes | rtrimstr("\n")))
+          ' <<< "$release" >/dev/null; then
+            echo "The existing release is published or differs from the expected draft." >&2
+            exit 1
+          fi
+          asset=$(jq -c --arg name "$archive" 'first(.assets[] | select(.name == $name)) // null' <<< "$release")
+          if [[ "$asset" == null ]]; then
+            gh release upload "$tag" "$pack"
+          elif ! jq -e --arg digest "$digest" '.state == "uploaded" and .digest == $digest' <<< "$asset" >/dev/null; then
+            echo "The existing pack asset differs from the verified archive." >&2
+            exit 1
+          fi

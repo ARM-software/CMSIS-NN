@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
+# SPDX-License-Identifier: Apache-2.0
+
+name: Publish CMSIS-NN release documentation
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: cmsis-nn-gh-pages-update
+      cancel-in-progress: false
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Check out the tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the documentation from the release pack
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected a stable vX.Y.Z release tag." >&2
+            exit 1
+          fi
+          source .github/scripts/release-github.sh
+          test "$(release_tag_commit "$RELEASE_TAG")" = "$GITHUB_SHA"
+          version="${RELEASE_TAG#v}"
+          archive="ARM.CMSIS-NN.$version.pack"
+          python3 .github/scripts/release.py verify ARM.CMSIS-NN.pdsc "$version" --tag "$RELEASE_TAG"
+          gh release download "$RELEASE_TAG" --pattern "$archive" --dir "$RUNNER_TEMP"
+          python3 .github/scripts/release.py verify-pack "$RUNNER_TEMP/$archive" ARM.CMSIS-NN.pdsc \
+            --docs "$RUNNER_TEMP/release-html"
+
+      - name: Update versioned Pages documentation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pages="$RUNNER_TEMP/gh-pages"
+          git worktree add --detach "$pages" refs/remotes/origin/gh-pages
+          cd "$pages"
+          if [[ -L "$RELEASE_TAG" ]]; then
+            echo "The release documentation path is a symbolic link." >&2
+            exit 1
+          elif [[ -e "$RELEASE_TAG" ]]; then
+            diff -qr "$RUNNER_TEMP/release-html" "$RELEASE_TAG"
+          else
+            cp -R "$RUNNER_TEMP/release-html" "$RELEASE_TAG"
+          fi
+
+          if [[ -L latest ]]; then
+            latest=$(readlink latest)
+            if [[ ! "$latest" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "The latest documentation link does not point to a stable release." >&2
+              exit 1
+            fi
+            newest=$(printf '%s\n' "$latest" "$RELEASE_TAG" | sort -V | tail -n 1)
+            ln -sfn "$newest" latest
+          elif [[ ! -e latest ]]; then
+            ln -s "$RELEASE_TAG" latest
+          else
+            echo "The latest documentation entry is not a symbolic link." >&2
+            exit 1
+          fi
+
+          # Use the same version selector generator as the main documentation job.
+          publisher=https://raw.githubusercontent.com/Open-CMSIS-Pack/gen-pack-action/9cab2ab138e909e93a3f051ab9a4675b52843a25/publish-doc
+          curl -fsSL "$publisher/update_versions.sh" -o "$RUNNER_TEMP/update_versions.sh"
+          curl -fsSL "$publisher/version.js.in" -o "$RUNNER_TEMP/version.js.in"
+          bash "$RUNNER_TEMP/update_versions.sh"
+          git add -- "$RELEASE_TAG" latest version.js
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@github.com \
+              commit -m "Update documentation for release $RELEASE_TAG"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/gh-pages
+          fi
+
+      - name: Start the Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gh-pages.yml --ref gh-pages

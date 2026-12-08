@@ -38,16 +38,23 @@ on the [GitHub Release section](https://github.com/ARM-software/CMSIS-NN/release
 
 ### Preparing a CMSIS-Pack release
 
-The first release entry in `ARM.CMSIS-NN.pdsc` determines the pack and documentation version. The remaining
-entries provide the published revision history. Generate the documentation and pack with `./gen_pack.sh`.
+The first release entry in `ARM.CMSIS-NN.pdsc` determines the pack and documentation version. Generate a local
+build from that entry with `./gen_pack.sh`.
 
-1. Add the release notes to the first, undated release entry. Set the `NN Lib` component's `Cversion` to the intended
-   release version without build metadata.
-2. Run `./gen_pack.sh --mode prepare --version <version> --date <YYYY-MM-DD> --tag`. This updates the entry and
-   creates the PDSC commit and annotated `v<version>` tag. Add `--url <release-url>` to link the entry to a release page.
-3. Build and verify the pack from the tagged commit before publishing the GitHub release.
-4. After publication, run `./gen_pack.sh --mode finalize`. Set `Cversion` to the new development version and
-   commit the PDSC change. Finalization defaults to the next patch version with a `-dev` suffix.
+1. Replace the development placeholder with the release notes in the first, undated PDSC entry and merge them into `main`.
+2. As a repository admin, run **Prepare CMSIS-NN release** from the GitHub Actions tab on `main` and enter an
+   `X.Y.Z` version. It must be greater than the current PDSC version. For example, `8.0.1` follows `8.0.1-dev`.
+3. Review the draft notes, tag and uploaded pack, then publish the draft. Publishing deploys the HTML from the
+   release pack to GitHub Pages and advances the default documentation when this is the newest release.
+
+The workflow synchronizes the component version, tags the release commit, builds the pack, and advances `main`
+to the next development version. If the draft job fails after the commits and tag were pushed, use
+**Re-run failed jobs** to retry draft creation or asset upload for the same release.
+
+Repository setup requires a `cmsis-nn-release` environment restricted to the `main` deployment branch. Add
+`CMSIS_NN_RELEASE_TOKEN` as an **environment secret** containing a repository-scoped token from an admin with
+read and write access to Contents. The workflow checks the GitHub permissions of the person running it before
+using that credential to push to the protected branch.
 
 ## Current Operator Support
 
