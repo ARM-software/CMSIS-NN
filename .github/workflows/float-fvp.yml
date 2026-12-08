@@ -61,11 +61,18 @@ jobs:
       CMSIS_PACK_ROOT: /home/runner/.cache/arm/packs
 
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: pip
@@ -77,13 +84,13 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
 
       - name: Install Arm tools
-        uses: ARM-software/cmsis-actions/vcpkg@v1
+        uses: ARM-software/cmsis-actions/vcpkg@16a86e3e90c3749fda898fffd9f9bb548b0c3044 # v1.3.1
 
       - name: Activate Arm tool license
-        uses: ARM-software/cmsis-actions/armlm@v1
+        uses: ARM-software/cmsis-actions/armlm@16a86e3e90c3749fda898fffd9f9bb548b0c3044 # v1.3.1
 
       - name: Cache CMSIS packs
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: cmsis-packs
           path: /home/runner/.cache/arm/packs
@@ -152,7 +159,7 @@ jobs:
 
       - name: Upload float FVP logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: float-fvp-${{ matrix.key }}
           path: |
