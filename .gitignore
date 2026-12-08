@@ -10,8 +10,9 @@ Tests/UnitTest/Unity/*
 Tests/UnitTest/downloads/*
 Tests/UnitTest/build-cortex-m*
 Documentation/html/*
-Documentation/DoxyGen/src/history.txt
-Documentation/DoxyGen/nn.dxy
+Documentation/Doxygen/src/history.md
+Documentation/Doxygen/src/.history.*
+Documentation/Doxygen/nn.dxy
 build
 output
 __pycache__

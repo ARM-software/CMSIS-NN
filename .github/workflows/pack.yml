@@ -45,7 +45,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Build documentation and pack
@@ -75,13 +74,6 @@ jobs:
       # The pack action uses the checkout credential when updating release tags.
       - name: Checkout for publishing # zizmor: ignore[artipacked]
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Fetch tags
-        if: github.event_name == 'release'
-        run: |
-          git fetch --tags --force
 
       - name: Build and publish documentation and pack
         uses: Open-CMSIS-Pack/gen-pack-action@9cab2ab138e909e93a3f051ab9a4675b52843a25 # main
