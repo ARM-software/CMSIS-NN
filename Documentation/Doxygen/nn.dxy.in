@@ -936,7 +936,6 @@ WARN_LOGFILE           =
 
 INPUT                  = ./src/mainpage.md   \
                          ./src/history.md    \
-                         ./src/history.txt   \
                          ../../Include/      \
                          ../../Source/       \
 

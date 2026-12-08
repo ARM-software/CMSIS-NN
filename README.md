@@ -2,14 +2,17 @@
 [![Build pack](https://img.shields.io/github/actions/workflow/status/Arm-Software/CMSIS-NN/pack.yml?logo=arm&logoColor=0091bd&label=Build%20pack)](./.github/workflows/pack.yml)
 
 # CMSIS NN
+
 CMSIS NN software library is a collection of efficient neural network kernels developed to maximize the
 performance and minimize the memory footprint of neural networks on Arm Cortex-M processors.
 
 ## Supported Framework
+
 The library follows the [int8](https://www.tensorflow.org/lite/performance/quantization_spec) and int16 quantization specification of TensorFlow Lite for Microcontrollers.
 This means CMSIS-NN is bit-exact with Tensorflow Lite reference kernels. In some cases TFL and TFLM reference kernels may not be bit-exact. In that case CMSIS-NN follows TFLM reference kernels. The unit test readme provides an [overview](https://github.com/ARM-software/CMSIS-NN/blob/main/Tests/UnitTest/README.md#tests-depending-on-tflm-interpreter).
 
 ### Experimental Float API
+
 CMSIS-NN also provides experimental float32 and float16 APIs. The float API intentionally follows the same CMSIS-NN integer style, which is itself shaped by TFLM integration patterns, to keep the public surface consistent across data types. This includes float16 even though TFLM does not define a float16 operator contract.
 
 The float API is primarily intended for Cortex-M CPUs with Arm Helium Technology (MVE). Pure C scalar reference implementations are provided for correctness, bring-up, and fallback, but practical deployment is expected to target MVE-enabled CPUs. In general, float kernels should be reserved for specific use cases where integer quantization is not possible or not acceptable, and where the neural network remains modest enough for Cortex-M class devices. CMSIS-NN float support is intended to integrate with frameworks that can carry float16 operator flows, such as [ExecuTorch](https://executorch.ai/).
@@ -28,27 +31,47 @@ class of processor. For Arm A-class CPUs, prefer optimized inference libraries
 such as Arm Compute Library or XNNPACK.
 
 ## Branches and Tags
+
 There is a single branch called 'main'.
 Tags are created during a release. Two releases are planned to be done in a year. The releases can be found
-[here](https://github.com/ARM-software/CMSIS-NN/releases) .
+on the [GitHub Release section](https://github.com/ARM-software/CMSIS-NN/releases) .
+
+### Preparing a CMSIS-Pack release
+
+The first release entry in `ARM.CMSIS-NN.pdsc` determines the pack and documentation version. The remaining
+entries provide the published revision history. Generate the documentation and pack with `./gen_pack.sh`.
+
+1. Add the release notes to the first, undated release entry. Set the `NN Lib` component's `Cversion` to the intended
+   release version without build metadata.
+2. Run `./gen_pack.sh --mode prepare --version <version> --date <YYYY-MM-DD> --tag`. This updates the entry and
+   creates the PDSC commit and annotated `v<version>` tag. Add `--url <release-url>` to link the entry to a release page.
+3. Build and verify the pack from the tagged commit before publishing the GitHub release.
+4. After publication, run `./gen_pack.sh --mode finalize`. Set `Cversion` to the new development version and
+   commit the PDSC change. Finalization defaults to the next patch version with a `-dev` suffix.
 
 ## Current Operator Support
+
 In general optimizations are written for an architecture feature. This falls into one of the following categories.
 Based on feature flags for a processor or architecture provided to the compiler, the right implementation is picked.
+
 ### Pure C
+
  There is always a pure C implementation for an operator. This is used for processors like Arm Cortex-M0 or Cortex-M3.
+
 ### DSP Extension
+
 Processors with DSP extension uses Single Instruction Multiple Data(SIMD) instructions for optimization. Examples of
 processors here are Cortex-M4 or a Cortex-M33 configured with optional DSP extension.
 
 ### MVE Extension
+
 Processors with Arm Helium Technology use the Arm M-profile Vector Extension(MVE) instructions for optimization.
 Examples are Cortex-M55 or Cortex-M85 configured with MVE.
 
 The float columns below summarize the current experimental float coverage. Float kernels are available in pure C reference form and, for the operators listed below, in Helium-optimized form where available. Float support is primarily intended for cores with Helium and hardware floating-point support; on cores that only provide the classic DSP extension, float kernels may still compile through the scalar C path but are not a performance target.
 
-| Operator        | C <br> int8 | C<br>int16 | C<br>int4* | C<br>float16/float32 | DSP<br>int8 | DSP<br>int16 | DSP<br>int4* | MVE<br>int8 | MVE<br>int16 | MVE<br>int4* | MVE<br>float16/float32 |
-| --------------- | ----------- | ---------- |------------|----------------------|-------------| -------------|--------------|-------------| -------------|--------------|------------------------|
+| Operator        | C <br> int8 | C<br>int16 | C<br>int4(*) | C<br>float16/float32 | DSP<br>int8 | DSP<br>int16 | DSP<br>int4(*) | MVE<br>int8 | MVE<br>int16 | MVE<br>int4(*) | MVE<br>float16/float32 |
+| --------------- | ----------- | ---------- | ---------- | -------------------- | ----------- | ------------ | ------------ | ----------- | ------------ | ------------ | ---------------------- |
 | Conv2D          | Yes         | Yes        | Yes        | Yes                  | Yes         | Yes          | Yes          | Yes         | Yes          | Yes          | Yes                    |
 | DepthwiseConv2D | Yes         | Yes        | Yes        | Yes                  | Yes         | Yes          | Yes          | Yes         | Yes          | Yes          | Yes                    |
 | TransposeConv2D | Yes         | No         | No         | Yes                  | Yes         | No           | No           | Yes         | No           | No           | Yes                    |
@@ -66,26 +89,32 @@ The float columns below summarize the current experimental float coverage. Float
 | Pad             | Yes         | No         | N/A        | Yes                  | No          | No           | N/A          | Yes         | No           | N/A          | Yes                    |
 | Transpose       | Yes         | No         | N/A        | Yes                  | No          | No           | N/A          | Yes         | No           | N/A          | Yes                    |
 
-* int4 weights + int8 activations
+(*) int4 weights + int8 activations
 
 ## Contribution Guideline
+
 First, a thank you for the contribution. Here are some guidelines and good to know information to get started.
 
 ### Coding Guideline
+
 By default, follow the style used in the file. You'll soon start noticing a pattern like
+
 * Variable and function names are lower case with an underscore separator.
 * Hungarian notation is not used. Well, almost.
 * If the variable names don't convey the action, then add comments.
 
 ### New Files
+
 One function per file is followed in most places. In those cases, the file name must match the function name. Connect
 the function to an appropriate Doxygen group as well.
 
 ### Doxygen
+
 Function prototypes must have a detailed comment header in Doxygen format. You can execute the doxygen document generation
 script in the Documentation/Doxygen folder to check that no errors are introduced.
 
 ### Unit Tests
+
 For any new features and bug fixes, new unit tests are needed. Improvements have to be verifed by unit tests. If you do
 not have the means to execute the tests, you can still make the PR and comment that you need help in completing/executing
 the unit tests.
@@ -98,15 +127,17 @@ GitHub Actions CI workflows that run the unit-test regressions on pushes and
 pull requests.
 
 ### Version & Date
+
 Each File has a version number and a date field that must be updated when making any change to that file. The versioning
 follows Semantic Versioning 2.0.0 format. For details check: https://semver.org/
 
 ## Building CMSIS-NN as a library
+
 It is recommended to use toolchain files from [Arm Ethos-U Core Platform](https://gitlab.arm.com/artificial-intelligence/ethos-u/ethos-u-core-platform) project. These are supporting TARGET_CPU, which is a required argument. Note that if not specifying TARGET_CPU, these toolchains will set some default. The format must be TARGET_CPU=cortex-mXX, see examples below.
 
 Here is an example:
 
-```
+```sh
 cd </path/to/CMSIS_NN>
 mkdir build
 cd build
@@ -116,13 +147,14 @@ make
 
 Some more examples:
 
-```
+```sh
 cmake .. -DCMAKE_TOOLCHAIN_FILE=</path/to/ethos-u-core-platform>/cmake/toolchain/armclang.cmake -DTARGET_CPU=cortex-m55
 cmake .. -DCMAKE_TOOLCHAIN_FILE=</path/to/ethos-u-core-platform>/cmake/toolchain/arm-none-eabi-gcc.cmake -DTARGET_CPU=cortex-m7
 cmake .. -DCMAKE_TOOLCHAIN_FILE=</path/to/ethos-u-core-platform>/cmake/toolchain/armclang.cmake -DTARGET_CPU=cortex-m3
 ```
 
 ## Python bindings (optional)
+
 The Python helpers are built as a `cmsis_nn` extension module using pybind11.
 
 Dependency requirements are declared in [CMakeLists.txt](CMakeLists.txt) and
@@ -144,24 +176,26 @@ policy. These are consumer integration requirements: this patch cannot protect
 cached older binaries or repair their cached model artifacts. See
 [verification commands](Tests/Bindings/README.md#dependency-and-import-guards).
 
-
 The helpers expose host scratch-buffer size queries and optional AOT
 preparation for use from Python.
 
 Build the extension with CMake:
-```
+
+```sh
 cmake -S . -B build -DCMSISNN_BUILD_PYBIND=ON
 cmake --build build
 ```
 
 This produces a `cmsis_nn` shared library in the build tree. For a pip-installable wheel, use:
-```
+
+```sh
 pip wheel . -w dist
 pip install dist/cmsis_nn-*.whl
 ```
 
 Example usage:
-```
+
+```python
 import cmsis_nn
 
 backend = cmsis_nn.Backend.MVE
@@ -184,10 +218,10 @@ pass `filter_format=cmsis_nn.FilterFormat.PACKED_4X16` to query the scratch size
 for the packed runtime path. Packed-format queries require an AOT-enabled build.
 
 Optionally backend can be derived, e.g.:
-```
+
+```python
 backend = cmsis_nn.resolve_backend(cmsis_nn.CortexM.M55)
 ```
-
 
 ### Ahead-of-time (AOT) preparation
 
@@ -218,6 +252,7 @@ formats, and scratch-buffer requirements. Support is specific to each function;
 query scratch using the parameters and formats selected for inference.
 
 ### Compiler Options
+
 Default optimization level is set at Ofast. This can be overwritten with CMake on command line by using <nobr>*"-DCMSIS_OPTIMIZATION_LEVEL"*</nobr>. Please change according to project needs.
 Just bear in mind this can impact performance. With only optimization level -O0, *ARM_MATH_AUTOVECTORIZE* needs to be defined for processors with Helium
 Technology.
@@ -241,8 +276,8 @@ For the scalar floating-point softmax path, the LUT-based exp approximation is
 enabled by default for performance. This improves speed on supported targets,
 but it adds one 257-entry lookup table per enabled float precision:
 
-- float16: 257 half-words, about 514 bytes
-- float32: 257 words, about 1028 bytes
+* float16: 257 half-words, about 514 bytes
+* float32: 257 words, about 1028 bytes
 
 Define `ARM_NN_USE_EXP_TAYLOR` to avoid the extra lookup-table storage. Do not
 define both `ARM_NN_USE_EXP_LUT` and `ARM_NN_USE_EXP_TAYLOR` at the same time.
@@ -250,7 +285,7 @@ define both `ARM_NN_USE_EXP_LUT` and `ARM_NN_USE_EXP_TAYLOR` at the same time.
 Further compile-time options:
 
 | Name | Explanation | Affects headers(*) |
-|------|-----|-----|
+| ---- | --- | --- |
 | ARM_NN_ENABLE_F32 | Enable experimental float32 operator support. Leave disabled unless the application needs float32 kernels. | Yes |
 | ARM_NN_ENABLE_F16 | Enable experimental float16 operator support. Leave disabled unless the application needs float16 kernels and the toolchain/target support them. | Yes |
 | NN_DISABLE_SPECIALIZATION | Disable optional shape/layout-specific fast paths and force the corresponding generic implementations. Useful for debugging or validating specialized kernels against the generic path. | No |
@@ -261,15 +296,16 @@ Further compile-time options:
 
 (*) If you enable an option that affects headers, also enable the equivalent option in TFL/TFLM.
 
-
 ### Supported Compilers
+
 * CMSIS-NN is tested on Arm Compiler 6 and on Arm GNU Toolchain.
 * IAR compiler is not tested and there can be compilation and/or performance issues.
 * Compilation for Host is not supported out of the box. It should be possible to use the C implementation and compile for host with minor stubbing effort.
 
 ## Inclusive Language
-This product confirms to Arm’s inclusive language policy and, to the best of our knowledge, does not contain any non-inclusive language. If you find something that concerns you, email terms@arm.com.
+
+This product confirms to Arm’s inclusive language policy and, to the best of our knowledge, does not contain any non-inclusive language. If you find something that concerns you, email [terms@arm.com](mailto:terms@arm.com).
 
 ## Support / Contact
 
-For any questions or to reach the CMSIS-NN team, please create a new issue in https://github.com/ARM-software/CMSIS-NN/issues
+For any questions or to reach the CMSIS-NN team, please create a new issue in [GitHub Issues](https://github.com/ARM-software/CMSIS-NN/issues).
