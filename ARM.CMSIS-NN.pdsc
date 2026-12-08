@@ -11,7 +11,7 @@
     </licenseSet>
   </licenseSets>
   <url>https://www.keil.com/pack/</url>
-  <repository type="git">https:/github.com/arm-software/CMSIS-NN.git</repository>
+  <repository type="git">https://github.com/arm-software/CMSIS-NN.git</repository>
 
   <releases>
     <release version="0.0.0">
