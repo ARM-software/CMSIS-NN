@@ -175,8 +175,10 @@ Macros</h2></td></tr>
 <tr class="separator:ace380daf8e374d9ab4aa50095d1b39b1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:afd8f6a47120a40681ebddb3705c776b6"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="arm__nnsupportfunctions_8h.html#afd8f6a47120a40681ebddb3705c776b6">S4_CH_IN_BLOCK_MVE</a>&#160;&#160;&#160;(124)</td></tr>
 <tr class="separator:afd8f6a47120a40681ebddb3705c776b6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ab6cf185995a44514fff7ea4871e26fc2"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="arm__nnsupportfunctions_8h.html#ab6cf185995a44514fff7ea4871e26fc2">MAX_COL_COUNT</a>&#160;&#160;&#160;(512)</td></tr>
+<tr class="memitem:ab6cf185995a44514fff7ea4871e26fc2"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="arm__nnsupportfunctions_8h.html#ab6cf185995a44514fff7ea4871e26fc2">MAX_COL_COUNT</a>&#160;&#160;&#160;(504)</td></tr>
 <tr class="separator:ab6cf185995a44514fff7ea4871e26fc2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a54a7fb935cb5a70a6eee344e3aeaaa8b"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="arm__nnsupportfunctions_8h.html#a54a7fb935cb5a70a6eee344e3aeaaa8b">MAX_INT32_ACC_COUNT</a>&#160;&#160;&#160;(511)</td></tr>
+<tr class="separator:a54a7fb935cb5a70a6eee344e3aeaaa8b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a71001d400c6ca2379965f8cfa77cfb5e"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="arm__nnsupportfunctions_8h.html#a71001d400c6ca2379965f8cfa77cfb5e">REVERSE_TCOL_EFFICIENT_THRESHOLD</a>&#160;&#160;&#160;(16)</td></tr>
 <tr class="separator:a71001d400c6ca2379965f8cfa77cfb5e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9c0bf77866d5d657dbffdf7822d91cbf"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="arm__nnsupportfunctions_8h.html#a9c0bf77866d5d657dbffdf7822d91cbf">CONVERT_DW_CONV_WITH_ONE_INPUT_CH_AND_OUTPUT_CH_ABOVE_THRESHOLD</a>&#160;&#160;&#160;(1)</td></tr>
@@ -583,7 +585,21 @@ Functions</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">#define MAX_COL_COUNT&#160;&#160;&#160;(512)</td>
+          <td class="memname">#define MAX_COL_COUNT&#160;&#160;&#160;(504)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a54a7fb935cb5a70a6eee344e3aeaaa8b" name="a54a7fb935cb5a70a6eee344e3aeaaa8b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a54a7fb935cb5a70a6eee344e3aeaaa8b">&#9670;&#160;</a></span>MAX_INT32_ACC_COUNT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define MAX_INT32_ACC_COUNT&#160;&#160;&#160;(511)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -980,7 +996,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <b>Value:</b><div class="fragment"><div class="line">    (dw_conv_params-&gt;ch_mult == 1 &amp;&amp; dw_conv_params-&gt;dilation.w == 1 &amp;&amp; dw_conv_params-&gt;dilation.h == 1 &amp;&amp;             \</div>
-<div class="line">     filter_dims-&gt;w * filter_dims-&gt;h &lt; 512)</div>
+<div class="line">     filter_dims-&gt;w * filter_dims-&gt;h &lt;= <a class="code hl_define" href="arm__nnsupportfunctions_8h.html#a54a7fb935cb5a70a6eee344e3aeaaa8b">MAX_INT32_ACC_COUNT</a>)</div>
 </div><!-- fragment -->
 </div>
 </div>
