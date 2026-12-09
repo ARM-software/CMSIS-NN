@@ -54,3 +54,7 @@ void test_fc_int16_requantize_overflow_arm_fully_connected_s16(void)
 {
     fc_int16_requantize_overflow_arm_fully_connected_s16();
 }
+void test_fc_int16_int32_acc_overflow_arm_fully_connected_s16(void)
+{
+    fc_int16_int32_acc_overflow_arm_fully_connected_s16();
+}
