@@ -3146,6 +3146,23 @@ def load_testdata_sets(regenerate_input, regenerate_weights, regenerate_biases, 
                                              int16xint8=True,
                                              interpreter=interpreter,
                                              input_data=[[0]])
+    # Fixed inputs. Two rows of 16, so a Helium build takes the vector path with an empty tail.
+    # A rerun with the same script writes identical headers. Reference output comes from the TFL kernel.
+    dataset = 'softmax_s16_row16'
+    testdata_sets[dataset] = SoftmaxSettings(dataset,
+                                             type_of_test,
+                                             regenerate_weights,
+                                             regenerate_input,
+                                             regenerate_biases,
+                                             schema_file,
+                                             x_in=16,
+                                             y_in=2,
+                                             int16xint8=True,
+                                             interpreter=interpreter,
+                                             input_data=[[-20000, -8000, -1000, 0, 500, 2000, 7000, 12000,
+                                                          18000, 25000, 30000, 100, -50, 32767, -32768, 16384],
+                                                         [1000, 1000, 1000, 1000, 1000, 1000, 1000, 9000,
+                                                          -4000, 200, 0, -1, 2, 3, 4, 5]])
     dataset = 'softmax_s8_s16'
     testdata_sets[dataset] = SoftmaxSettings(dataset,
                                              type_of_test,

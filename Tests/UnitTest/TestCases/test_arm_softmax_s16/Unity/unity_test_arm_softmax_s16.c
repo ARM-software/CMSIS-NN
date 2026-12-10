@@ -51,3 +51,5 @@ void test_softmax_s16_sum_boundary_arm_softmax_s16(void) { softmax_s16_sum_bound
 void test_softmax_s16_equal_inputs_arm_softmax_s16(void) { softmax_s16_equal_inputs_arm_softmax_s16(); }
 
 void test_softmax_s16_single_input_arm_softmax_s16(void) { softmax_s16_single_input_arm_softmax_s16(); }
+
+void test_softmax_s16_row16_arm_softmax_s16(void) { softmax_s16_row16_arm_softmax_s16(); }
