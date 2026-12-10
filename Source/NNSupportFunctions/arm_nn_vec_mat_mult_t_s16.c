@@ -84,29 +84,26 @@ arm_cmsis_nn_status arm_nn_vec_mat_mult_t_s16(const int16_t *lhs,
         int32_t result_2 = 0;
         int32_t result_3 = 0;
 
-        for (int i_col_loop_cnt = 0; i_col_loop_cnt < col_loop_cnt; i_col_loop_cnt++)
+        while (col_cnt > 0)
         {
             mve_pred16_t pred = vctp16q(col_cnt);
-            col_cnt -= 8;
 
             int16x8_t lhs_input = vldrhq_z_s16(lhs_ptr, pred);
-
             int16x8_t rhs_input_0 = vldrbq_z_s16(rhs_ptr_0, pred);
-            int16x8_t rhs_input_1 = vldrbq_z_s16(rhs_ptr_1, pred);
-            int16x8_t rhs_input_2 = vldrbq_z_s16(rhs_ptr_2, pred);
-            int16x8_t rhs_input_3 = vldrbq_z_s16(rhs_ptr_3, pred);
-
             result_0 = vmladavaq_s16(result_0, lhs_input, rhs_input_0);
+            int16x8_t rhs_input_1 = vldrbq_z_s16(rhs_ptr_1, pred);
             result_1 = vmladavaq_s16(result_1, lhs_input, rhs_input_1);
+            int16x8_t rhs_input_2 = vldrbq_z_s16(rhs_ptr_2, pred);
             result_2 = vmladavaq_s16(result_2, lhs_input, rhs_input_2);
+            int16x8_t rhs_input_3 = vldrbq_z_s16(rhs_ptr_3, pred);
             result_3 = vmladavaq_s16(result_3, lhs_input, rhs_input_3);
 
             lhs_ptr += 8;
-
             rhs_ptr_0 += 8;
             rhs_ptr_1 += 8;
             rhs_ptr_2 += 8;
             rhs_ptr_3 += 8;
+            col_cnt -= 8;
         }
 
         int64_t result_64_0 = result_0;
@@ -116,14 +113,27 @@ arm_cmsis_nn_status arm_nn_vec_mat_mult_t_s16(const int16_t *lhs,
 
         if (rhs_cols > MAX_COL_COUNT)
         {
-            for (int i_rhs_cols = MAX_COL_COUNT; i_rhs_cols < rhs_cols; i_rhs_cols++)
+            int32_t block_cnt = rhs_cols - MAX_COL_COUNT;
+            while (block_cnt > 0)
             {
-                const int16_t lhs_temp = *lhs_ptr++;
+                mve_pred16_t p = vctp32q(block_cnt);
 
-                result_64_0 += *rhs_ptr_0++ * lhs_temp;
-                result_64_1 += *rhs_ptr_1++ * lhs_temp;
-                result_64_2 += *rhs_ptr_2++ * lhs_temp;
-                result_64_3 += *rhs_ptr_3++ * lhs_temp;
+                int32x4_t lhs_input = vldrhq_z_s32(lhs_ptr, p);
+                int32x4_t rhs_input_0 = vldrbq_z_s32(rhs_ptr_0, p);
+                result_64_0 = vmlaldavaq_s32(result_64_0, lhs_input, rhs_input_0);
+                int32x4_t rhs_input_1 = vldrbq_z_s32(rhs_ptr_1, p);
+                result_64_1 = vmlaldavaq_s32(result_64_1, lhs_input, rhs_input_1);
+                int32x4_t rhs_input_2 = vldrbq_z_s32(rhs_ptr_2, p);
+                result_64_2 = vmlaldavaq_s32(result_64_2, lhs_input, rhs_input_2);
+                int32x4_t rhs_input_3 = vldrbq_z_s32(rhs_ptr_3, p);
+                result_64_3 = vmlaldavaq_s32(result_64_3, lhs_input, rhs_input_3);
+
+                lhs_ptr += 4;
+                rhs_ptr_0 += 4;
+                rhs_ptr_1 += 4;
+                rhs_ptr_2 += 4;
+                rhs_ptr_3 += 4;
+                block_cnt -= 4;
             }
         }
 
@@ -196,11 +206,18 @@ arm_cmsis_nn_status arm_nn_vec_mat_mult_t_s16(const int16_t *lhs,
 
         if (rhs_cols > MAX_COL_COUNT)
         {
-            for (int i_rhs_cols = MAX_COL_COUNT; i_rhs_cols < rhs_cols; i_rhs_cols++)
+            int32_t block_cnt = rhs_cols - MAX_COL_COUNT;
+            while (block_cnt > 0)
             {
-                const int16_t lhs_temp = *lhs_ptr++;
+                mve_pred16_t p = vctp32q(block_cnt);
 
-                result_64 += *rhs_ptr++ * lhs_temp;
+                int32x4_t lhs_input = vldrhq_z_s32(lhs_ptr, p);
+                int32x4_t rhs_input_0 = vldrbq_z_s32(rhs_ptr, p);
+                result_64 = vmlaldavaq_s32(result_64, lhs_input, rhs_input_0);
+
+                lhs_ptr += 4;
+                rhs_ptr += 4;
+                block_cnt -= 4;
             }
         }
 
