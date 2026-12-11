@@ -49,8 +49,20 @@
 
 void arm_relu_q15(int16_t *data, uint16_t size)
 {
-
-#if defined(ARM_MATH_DSP) && !defined(ARM_MATH_MVEI)
+#if defined(ARM_MATH_MVEI)
+    /* Run the following code for M cores with MVE (Helium) extension */
+    int16_t *input = data;
+    int16x8_t vec_data;
+    int32_t block_count = (int32_t)size;
+    do {
+        mve_pred16_t p = vctp16q(block_count);
+        vec_data = vld1q_z_s16(input, p);
+        vec_data = vmaxq_x_s16(vec_data, vdupq_n_s16(0), p);
+        vst1q_p_s16(input, vec_data, p);
+        input += 8;
+        block_count -= 8;
+    } while (block_count > 0);
+#elif defined(ARM_MATH_DSP)
     /* Run the following code for M cores with DSP extension */
 
     uint16_t i = size >> 1;
@@ -91,8 +103,7 @@ void arm_relu_q15(int16_t *data, uint16_t size)
         if (data[i] < 0)
             data[i] = 0;
     }
-
-#endif /* ARM_MATH_DSP */
+#endif
 }
 
 /**
