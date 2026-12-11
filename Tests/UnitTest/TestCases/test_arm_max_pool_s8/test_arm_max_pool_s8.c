@@ -291,7 +291,7 @@ void maxpooling_5_arm_max_pool_s8(void)
         TEST_ASSERT_TRUE(
             validate(output,
                      maxpooling_5_output,
-                     MAXPOOLING_5_OUTPUT_W * MAXPOOLING_5_OUTPUT_H * MAXPOOLING_6_INPUT_C * MAXPOOLING_5_BATCH_SIZE));
+                     MAXPOOLING_5_OUTPUT_W * MAXPOOLING_5_OUTPUT_H * MAXPOOLING_5_INPUT_C * MAXPOOLING_5_BATCH_SIZE));
     }
 }
 
