@@ -16,21 +16,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# Version: 3.0
-# Date: 2026-11-04
+# Version: 3.1
+# Date: 2026-12-08
 # This bash script generates a CMSIS-NN Software Pack.
 #
 # Pre-requisites:
-# - bash shell (for Windows: install git for Windows)
+# - Bash 5 or later (for Windows: install Git for Windows)
+# - xmllint
 
 set -o pipefail
 
 # Set version of gen pack library
 # For available versions see https://github.com/Open-CMSIS-Pack/gen-pack/tags.
 # Use the tag name without the prefix "v", e.g., 0.7.0
-REQUIRED_GEN_PACK_LIB="0.9.1"
+REQUIRED_GEN_PACK_LIB="0.15.0"
 
-# Set default command line arguments
+# Use the v prefix when the release modes create tags.
 DEFAULT_ARGS=(-c "v")
 
 # Pack warehouse directory - destination
@@ -85,46 +86,47 @@ PACKCHK_DEPS="
   ARM.CMSIS.pdsc
 "
 
-# Optional: restrict fallback modes for changelog generation
-# Default: full
-# Values:
-# - full      Tag annotations, release descriptions, or commit messages (in order)
-# - release   Tag annotations, or release descriptions (in order)
-# - tag       Tag annotations only
-#
-PACK_CHANGELOG_MODE="tag"
+# Keep the release history from the source PDSC.
+PACK_CHANGELOG_MODE="pdsc"
+
 # custom pre-processing steps
 #
 # usage: preprocess <build>
 #   <build>  The build folder
 #
 function preprocess() {
-  # add custom steps here to be executed
-  # before populating the pack build folder
-  ./Documentation/Doxygen/gen_doc.sh
-  return 0
+  ./Documentation/Doxygen/gen_doc.sh || exit $?
 }
+
 # custom post-processing steps
 #
 # usage: postprocess <build>
 #   <build>  The build folder
 #
 function postprocess() {
-  # Set component version to match pack version
-  VERSION=$(git_describe "${CHANGELOG}" | sed -e "s/+g.*$//")
-  sed -i -e "s/Cgroup=\"NN Lib\" Cversion=\"[^\"]*\"/Cgroup=\"NN Lib\" Cversion=\"${VERSION}\"/" ${PACK_BUILD}/ARM.CMSIS-NN.pdsc
+  local pdsc="$1/ARM.CMSIS-NN.pdsc"
+  local release_version component_version
+
+  release_version=$("${UTILITY_XMLLINT}" --nonet --xpath 'string(/package/releases/release[1]/@version)' "${pdsc}") || exit 1
+  component_version=$("${UTILITY_XMLLINT}" --nonet --xpath \
+    "string(/package/components/component[@Cclass='CMSIS' and @Cgroup='NN Lib']/@Cversion)" "${pdsc}") || exit 1
+
+  # Cversion accepts prerelease suffixes but cannot include build metadata.
+  if [[ -z "${release_version}" || "${component_version}" != "${release_version%%+*}" ]]; then
+    echo_err "NN Lib Cversion '${component_version}' must match release '${release_version}' without build metadata."
+    exit 1
+  fi
 }
 
 ############ DO NOT EDIT BELOW ###########
 
 # Set GEN_PACK_LIB_PATH to use a specific gen-pack library root
 # ... instead of bootstrap based on REQUIRED_GEN_PACK_LIB
-if [[ -f "${GEN_PACK_LIB_PATH}/gen-pack" ]]; then
-  . "${GEN_PACK_LIB_PATH}/gen-pack"
+if [[ -n "${GEN_PACK_LIB_PATH:-}" && -f "${GEN_PACK_LIB_PATH}/gen-pack" ]]; then
+  . "${GEN_PACK_LIB_PATH}/gen-pack" || exit 1
 else
-  . <(curl -sL "https://raw.githubusercontent.com/Open-CMSIS-Pack/gen-pack/main/bootstrap")
+  bootstrap=$(curl -fsSL "https://raw.githubusercontent.com/Open-CMSIS-Pack/gen-pack/v${REQUIRED_GEN_PACK_LIB}/bootstrap") || exit 1
+  . <(printf '%s\n' "${bootstrap}") || exit 1
 fi
 
 gen_pack "${DEFAULT_ARGS[@]}" "$@"
-
-exit 0
