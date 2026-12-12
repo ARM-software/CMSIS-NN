@@ -21,8 +21,8 @@
  * Title:        arm_convolve_s8.c
  * Description:  s8 version of convolution using symmetric quantization.
  *
- * $Date:        05 November 2026
- * $Revision:    V.4.1.1
+ * $Date:        11 December 2026
+ * $Revision:    V.4.2.0
  *
  * Target :  Arm(R) M-Profile Architecture
  *
@@ -147,6 +147,10 @@ arm_cmsis_nn_status arm_convolve_s8(const cmsis_nn_context *ctx,
 #else
     const int32_t filter_group_stride = output_ch_per_group * rhs_cols;
 #endif
+#if defined(ARM_MATH_MVEI)
+    /* Grouped and horizontally dilated calls never take the row copy. Test that once. */
+    const int32_t use_row_copy = (dilation_x == 1 && dilation_y >= 1 && input_ch == kernel_ch);
+#endif
 
     for (int i_batch = 0; i_batch < input_batches; i_batch++)
     {
@@ -214,6 +218,27 @@ arm_cmsis_nn_status arm_convolve_s8(const cmsis_nn_context *ctx,
                             }
                         }
                     }
+#if defined(ARM_MATH_MVEI)
+                    else if (use_row_copy && base_idx_y >= 0 && base_idx_x >= 0 &&
+                             (base_idx_y + dilation_y * ((int32_t)kernel_y - 1)) < (int32_t)input_y &&
+                             (base_idx_x + ((int32_t)kernel_x - 1)) < (int32_t)input_x)
+                    {
+                        /* Interior window. One contiguous copy per kernel row.
+                         * Address each row from the window origin. Stepping a cursor
+                         * would pass the end of the input on the last row when
+                         * vertical dilation is greater than 1.
+                         */
+                        const uint32_t row_bytes = (uint32_t)kernel_x * kernel_ch;
+                        const int32_t in_stride = dilation_y * (int32_t)input_x * input_ch;
+                        const int8_t *origin = input_data + (base_idx_y * input_x + base_idx_x) * input_ch;
+                        for (int32_t i_ker_y = 0; i_ker_y < kernel_y; i_ker_y++)
+                        {
+                            const int8_t *row = origin + i_ker_y * in_stride;
+                            arm_memcpy_s8(im2col_buf, row, row_bytes);
+                            im2col_buf += row_bytes;
+                        }
+                    }
+#endif /* ARM_MATH_MVEI */
                     else
                     {
                         for (int32_t i_ker_y = 0; i_ker_y < kernel_y; i_ker_y++)
