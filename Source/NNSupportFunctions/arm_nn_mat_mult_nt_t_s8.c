@@ -93,6 +93,9 @@ arm_cmsis_nn_status arm_nn_mat_mult_nt_t_s8(const int8_t *lhs,
     #else
             // Note: If operand initialization is moved around, use '&' constraint to
             // specify earlyclobber operands.
+            /* Load each weight chunk at the start of the body. One load
+             * above the loop also issues an extra VLDRB after the last used chunk.
+             */
             __ASM volatile(" .p2align 2                             \n"
                            "   wlstp.8         lr, %[cnt], 1f       \n"
                            "   mov             %[sum], 0            \n"
@@ -100,8 +103,9 @@ arm_cmsis_nn_status arm_nn_mat_mult_nt_t_s8(const int8_t *lhs,
                            "   mov             %[out1], 0           \n"
                            "   mov             %[out2], 0           \n"
                            "   mov             %[out3], 0           \n"
-                           "   vldrb.8         q0, [%[col]], #16    \n"
+                           "   .p2align 3                           \n"
                            "2:                                      \n"
+                           "   vldrb.8         q0, [%[col]], #16    \n"
                            "   vaddva.s8      %[sum], q0            \n"
                            "   vldrb.8         q1, [%[row0]], #16   \n"
                            "   vmladava.s8    %[out0], q0, q1       \n"
@@ -111,7 +115,6 @@ arm_cmsis_nn_status arm_nn_mat_mult_nt_t_s8(const int8_t *lhs,
                            "   vmladava.s8     %[out2], q0, q3      \n"
                            "   vldrb.8         q4, [%[row3]], #16   \n"
                            "   vmladava.s8     %[out3], q0, q4      \n"
-                           "   vldrb.8         q0, [%[col]], #16    \n"
                            "   letp            lr, 2b               \n"
                            "1:                                      \n"
                            : [col] "+r"(col_base),
