@@ -131,13 +131,65 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
   <div class="headertitle"><div class="title">Revision History </div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="md_src_history"></a> The table below provides information about the changes delivered with specific versions of CMSIS-NN.</p>
-<table class="cmtable" summary="Revision History">
-<tr>
-<th>Version </th><th>Description  </th></tr>
-<tr>
-<td>v8.0.0 </td><td><p class="starttd">The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v7.0.0">CMSIS-NN v7.0.0</a></p>
-<p class="intertd">New operators and features</p><ul>
+<div class="textblock"><p><a class="anchor" id="md_src_history"></a> Changes for each CMSIS-NN version come from the pack description.</p>
+<h1><a class="anchor" id="autotoc_md0"></a>
+8.1.1-dev</h1>
+<p>Active development ...</p>
+<h1><a class="anchor" id="autotoc_md1"></a>
+8.1.0</h1>
+<p>Released 2026-12-15</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v8.0.0">CMSIS-NN v8.0.0</a></p>
+<h2><a class="anchor" id="autotoc_md2"></a>
+New operators and features</h2>
+<ul>
+<li>Introduce Ahead-of-Time (AOT) weight packing and effective bias precomputation for int8 convolution on MVE.<ul>
+<li>Enable AOT support by defining <code>ARM_NN_ENABLE_AOT</code> to a non-zero value.</li>
+<li>AOT support is disabled by default to preserve backward compatibility.</li>
+<li>Enabling AOT introduces a breaking API and ABI change by adding filter and bias format fields to <code><a class="el" href="group__genPubTypes.html#structcmsis__nn__conv__params">cmsis_nn_conv_params</a></code>. The library and all callers must use the same AOT configuration.</li>
+<li>Add Python bindings for weight packing, effective bias precomputation and packed convolution buffer size queries.</li>
+</ul>
+</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md3"></a>
+Optimizations</h2>
+<ul>
+<li>Optimize int8 convolution on MVE using prepacked weights and precomputed effective bias.</li>
+<li>Optimize the pure C implementation of <b>arm_avgpool_s8</b>.</li>
+<li>Optimize <b>read_and_pad_s4</b> on DSP targets.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md4"></a>
+Bug fixes</h2>
+<ul>
+<li>Fix int32 accumulation overflow in kernels with int16 activations and int8 weights, including convolution and fully connected kernels.</li>
+<li>Fix integer overflow and rounding issues in requantization.</li>
+<li>Fix saturation handling in LSTM gate and cell state calculations.</li>
+<li>Fix normalization and saturation issues in int8 and int16 softmax.</li>
+<li>Fix padding, buffer size calculations and out-of-bounds accesses in convolution, depthwise convolution and transpose convolution.</li>
+<li>Fix null bias handling in int8 convolution and optimized int8 and int4 depthwise convolution.</li>
+<li>Fix unaligned memory accesses in MVE int4 kernels.</li>
+<li>Fix int4 depthwise convolution with padding and channel multiplier greater than one.</li>
+<li>Fix identity permutations and MVE gather offset overflow in <b>arm_transpose_s8</b>.</li>
+<li>Fix broadcasting in <b>arm_maximum</b> and <b>arm_minimum</b>.</li>
+<li>Fix boundary handling in floating-point convolution and max pooling.</li>
+<li>Fix Clang and non-CMake build issues.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md5"></a>
+General improvements</h2>
+<ul>
+<li>Require <code>pybind11&gt;=2.13.6,&lt;4</code> to build the Python bindings and <code>numpy&gt;=1,&lt;3</code> at runtime. Validate NumPy array types and layouts when the module is imported.</li>
+<li>Document the <code>arm_nn_divide_by_power_of_two</code> exponent range when inline assembly is enabled.</li>
+<li>Extend clang-format checking to unit tests.</li>
+<li>Address static analysis findings.</li>
+<li>Use the PDSC as the single source of release history for documentation and CMSIS-Pack generation.</li>
+</ul>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/v8.0.0...v8.1.0">Full changelog</a></p>
+<h1><a class="anchor" id="autotoc_md6"></a>
+8.0.0</h1>
+<p>Released 2026-08-21</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v7.0.0">CMSIS-NN v7.0.0</a></p>
+<h2><a class="anchor" id="autotoc_md7"></a>
+New operators and features</h2>
+<ul>
 <li>Experimental Floating-Point extension (AC6 compiler is recommended, there are known issues with GCC).<ul>
 <li>Introduce float16/float32 operator APIs aligned with quantized CMSIS-NN.</li>
 <li>Make float support fully opt-in (<code>f16</code>, <code>f32</code>, or both) to avoid extra code size for integer-only builds. Enable float support by defining <code>ARM_NN_ENABLE_F16</code> and/or <code>ARM_NN_ENABLE_F32</code> to a non-zero value.</li>
@@ -147,10 +199,14 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
 </li>
 <li>Python bindings for host buffer size functions.</li>
 </ul>
-<p class="intertd">Optimizations</p><ul>
+<h2><a class="anchor" id="autotoc_md8"></a>
+Optimizations</h2>
+<ul>
 <li>Optimize <b>arm_nn_requantize</b> for Thumb-2 processors (enable by defining <code>CMSIS_NN_USE_REQUANTIZE_INLINE_ASSEMBLY</code>).</li>
 </ul>
-<p class="intertd">Bug fixes</p><ul>
+<h2><a class="anchor" id="autotoc_md9"></a>
+Bug fixes</h2>
+<ul>
 <li>Fix state persistence and out-of-bounds access in int8 and int16 LSTM for non-time-major inference.</li>
 <li>Fix integer overflow in single rounding requantization.</li>
 <li>Fix dispatch condition mismatch in convolve wrapper buffer size functions.</li>
@@ -158,20 +214,28 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
 <li>Fix int8 transpose convolution row alignment when vertical padding is not divisible by the stride.</li>
 <li>Fix Clang and MSVC build issues.</li>
 </ul>
-<p class="endtd">General improvements</p><ul>
-<li>Add a GitHub Action for automated clang-format checking.   </li>
+<h2><a class="anchor" id="autotoc_md10"></a>
+General improvements</h2>
+<ul>
+<li>Add a GitHub Action for automated clang-format checking.</li>
 </ul>
-</td></tr>
-<tr>
-<td>v7.0.0 </td><td><p class="starttd">The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v7.0.0">CMSIS-NN v6.0.0</a></p>
-<p class="intertd">New operators and features</p><ul>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/v7.0.0...v8.0.0">Full changelog</a></p>
+<h1><a class="anchor" id="autotoc_md11"></a>
+7.0.0</h1>
+<p>Released 2024-11-27</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v6.0.0">CMSIS-NN v6.0.0</a></p>
+<h2><a class="anchor" id="autotoc_md12"></a>
+New operators and features</h2>
+<ul>
 <li>New int8 Pad operator</li>
 <li>New int8 Transpose operator</li>
 <li>New int8 Minimum/Maximum s8 operator</li>
 <li>New int8 /int16 Batch Matmul operator</li>
 <li>Per channel quantized support for Fully connected operator</li>
 </ul>
-<p class="intertd">Optimizations</p><ul>
+<h2><a class="anchor" id="autotoc_md13"></a>
+Optimizations</h2>
+<ul>
 <li>Improved performance and reduced memory usage for Transposed convolution.</li>
 <li>MVE conv int4: interleave im2col</li>
 <li>Align kernel_sum/ effective_bias useage</li>
@@ -180,15 +244,21 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
 <li>Treat DW conv with 1 input ch as a regular conv op</li>
 <li>Fast 1x1 Conv DSP case use unordered im2col</li>
 </ul>
-<p class="endtd">API changes</p><ul>
+<h2><a class="anchor" id="autotoc_md14"></a>
+API changes</h2>
+<ul>
 <li><b>arm_convolve_s8</b> New argument <em>upscale_dims</em> to support new transposed conv implementation. May be set to NULL with no behavioural change.</li>
 <li><b>arm_transpose_conv_s8_get_buffer_size</b> New argument <em>transposed_conv_params</em> and behaviour to support new transposed conv implementation.</li>
-<li><b>arm_vector_sum_s8</b> New argument <em>rhs_offset</em> to support pre-computation of kernel_sum and bias   </li>
+<li><b>arm_vector_sum_s8</b> New argument <em>rhs_offset</em> to support pre-computation of kernel_sum and bias</li>
 </ul>
-</td></tr>
-<tr>
-<td>v6.0.0 </td><td><p class="starttd">The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v5.0.0">CMSIS-NN v5.0.0</a></p>
-<p class="intertd">API Changes</p><ul>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/v6.0.0...v7.0.0">Full changelog</a></p>
+<h1><a class="anchor" id="autotoc_md15"></a>
+6.0.0</h1>
+<p>Released 2024-06-03</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v5.0.0">CMSIS-NN v5.0.0</a></p>
+<h2><a class="anchor" id="autotoc_md16"></a>
+API changes</h2>
+<ul>
 <li>These are non backward compatible API change, hence the release has a major version update. Please refer to <a class="el" href="arm__nnfunctions_8h.html">arm_nnfunctions.h</a> for more details.<ul>
 <li>Int32 bias support for int16x8 convolution - arm_convolve_wrapper_s16/arm_convolve_s16 parameters updated</li>
 <li>Int16 input convolution support for MVEI - removed arm_convolve_fast_s16</li>
@@ -197,13 +267,17 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
 </ul>
 </li>
 </ul>
-<p class="intertd">Performance Improvements</p><ul>
+<h2><a class="anchor" id="autotoc_md17"></a>
+Performance improvements</h2>
+<ul>
 <li>Performance improvements for int4 DW convolution</li>
 <li>MVE Conv improvments by avoiding unaligned access</li>
 <li>LSTM reimplementation - overall improvements</li>
 <li>MVE Conv 1xN conv using im2col</li>
 </ul>
-<p class="intertd">New Features</p><ul>
+<h2><a class="anchor" id="autotoc_md18"></a>
+New features</h2>
+<ul>
 <li>MVEI packed int4 kernel support in FC, convolution and DW convolution</li>
 <li>LSTM reimplemented to align with TFLM reference kernel.</li>
 <li>LSTM support for int16 input</li>
@@ -213,63 +287,92 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
 <li>Int16 input convolution support for MVEI</li>
 <li>Int32 bias support for int16x8 convolution</li>
 </ul>
-<p class="endtd">General Improvements</p><ul>
-<li>Unit tests refactoring started   </li>
+<h2><a class="anchor" id="autotoc_md19"></a>
+General improvements</h2>
+<ul>
+<li>Unit tests refactoring started</li>
 </ul>
-</td></tr>
-<tr>
-<td>v5.0.0 </td><td><p class="starttd">The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v4.1.0">CMSIS-NN v4.1.0</a></p>
-<p class="intertd">API Changes</p><ul>
-<li>This is non backward compatible API change, hence the release has a major version update.<ul>
-<li>The new api changes are arm_vector_sum_s8, arm_svdf_s8 and arm_svdf_s8_get_buffer_size_mve. Please refer to <a class="el" href="arm__nnfunctions_8h.html">arm_nnfunctions.h</a> for details.</li>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/v5.0.0...v6.0.0">Full changelog</a></p>
+<h1><a class="anchor" id="autotoc_md20"></a>
+5.0.0</h1>
+<p>Released 2023-11-22</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v4.1.0">CMSIS-NN v4.1.0</a></p>
+<h2><a class="anchor" id="autotoc_md21"></a>
+API changes</h2>
+<ul>
+<li>This major release introduces breaking API changes to <code>arm_vector_sum_s8</code>, <code>arm_svdf_s8</code>, and <code>arm_svdf_s8_get_buffer_size_mve</code>. See <code><a class="el" href="arm__nnfunctions_8h.html">arm_nnfunctions.h</a></code> for details.</li>
 </ul>
-</li>
-</ul>
-<p class="intertd">Performance Improvements</p><ul>
+<h2><a class="anchor" id="autotoc_md22"></a>
+Performance improvements</h2>
+<ul>
 <li>Improved read efficiency in FC for MVE extension.<ul>
 <li>This also means FC and SVDF calculate kernel sums in prepare phase before actual inference, and because of this there may be an increase in memory usage for certain models.</li>
 </ul>
 </li>
 </ul>
-<p class="intertd">New Features</p><ul>
+<h2><a class="anchor" id="autotoc_md23"></a>
+New features</h2>
+<ul>
 <li>Packed int4 kernel support in FC, convolution and DW convolution for scalar version and DSP extension.</li>
 <li>Scalar/base support for new operator Transpose convolution.</li>
 </ul>
-<p class="endtd">General Improvements</p><ul>
-<li>Extended unit test coverage.   </li>
+<h2><a class="anchor" id="autotoc_md24"></a>
+General improvements</h2>
+<ul>
+<li>Extended unit test coverage.</li>
 </ul>
-</td></tr>
-<tr>
-<td>v4.1.0 </td><td><p class="starttd">The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v4.0.0">CMSIS-NN v4.0.0</a></p>
-<p class="intertd">Performance Improvements</p><ul>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/v4.1.0...v5.0.0">Full changelog</a></p>
+<h1><a class="anchor" id="autotoc_md25"></a>
+4.1.0</h1>
+<p>Released 2023-05-17</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS-NN/releases/tag/v4.0.0">CMSIS-NN v4.0.0</a></p>
+<h2><a class="anchor" id="autotoc_md26"></a>
+Performance improvements</h2>
+<ul>
 <li>Improvements in LSTM, generic convolution, 1xN convolution, DW convolution and FC for MVE extension.</li>
 <li>Improvements in LSTM, generic convolution and int8/int16 elementwise mul for DSP extension.</li>
 </ul>
-<p class="intertd">New Features</p><ul>
+<h2><a class="anchor" id="autotoc_md27"></a>
+New features</h2>
+<ul>
 <li>Script to extract model hyperparameters.</li>
 <li>Get size of buffers on host to support TVM use case.</li>
 <li>Dependency to CMSIS-Core is removed. CMSIS-NN can be built without including any other CMSIS module.</li>
 <li>A new DS_CNN_S model unit test is added that is used in End-to-End benchmark <a href="https://github.com/eembc/audiomark">AudioMark</a>.</li>
 </ul>
-<p class="intertd">General Improvements</p><ul>
+<h2><a class="anchor" id="autotoc_md28"></a>
+General improvements</h2>
+<ul>
 <li>Extended unit test coverage.</li>
 </ul>
-<p class="endtd">Bug Fixes</p><ul>
+<h2><a class="anchor" id="autotoc_md29"></a>
+Bug fixes</h2>
+<ul>
 <li>Potential out of buffer write in SVDF state data.</li>
 <li>Fix selection of correct int16 DW Convolution function.</li>
 <li>Workaround for a GCC 12.2 Internal Compiler Error affecting MVE.</li>
 <li>Fix error in buffer size calculation of DW Convolution wrapper for int8.</li>
-<li>Fix 'asm operand has impossible constraint' error for certain combination of GCC compiler related to MVE optimizations.   </li>
+<li>Fix 'asm operand has impossible constraint' error for certain combination of GCC compiler related to MVE optimizations.</li>
 </ul>
-</td></tr>
-<tr>
-<td>v4.0.0 </td><td><p class="starttd">The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS_5/releases/tag/5.9.0">CMSIS 5.9.0</a></p>
-<p class="intertd">The return type of all API's that returned a status is now changed. CMSIS-NN used error codes from CMSIS-DSP in the form of enum 'arm_status'. This is now replaced by enum 'arm_cmsis_nn_status'. The status values are still the same. It is reccomended that users change the return type in their applications.</p>
-<p class="intertd">Neural Network(NN) operators which do not follow the quantization specification of TensorFlow Lite for Microcontrollers is removed. Existing users can use CMSIS 5.9.0 release to continue using it. As a consequence of this, the data type aliases q7_t, q15_t, q31_t and q63_t are replaced by int8_t, int16_t, int32_t, int64_t respectively.</p>
-<p class="intertd">New Operators</p><ul>
-<li>Scalar implementation of LSTM with unit tests. We plan to add optimizations for DSP extension and Multi Vector Extension(MVE) in the next release.</li>
-</ul>
-<p class="intertd">Optimizations</p><ul>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/v4.0.0...v4.1.0">Full changelog</a></p>
+<h1><a class="anchor" id="autotoc_md30"></a>
+4.0.0</h1>
+<p>Released 2022-11-17</p>
+<p>The following are the updates compared to previous release in <a href="https://github.com/ARM-software/CMSIS_5/releases/tag/5.9.0">CMSIS 5.9.0</a></p>
+<h2><a class="anchor" id="autotoc_md31"></a>
+Return type change</h2>
+<p>The return type of all API's that returned a status is now changed. CMSIS-NN used error codes from CMSIS-DSP in the form of enum 'arm_status'. This is now replaced by enum 'arm_cmsis_nn_status'. The status values are still the same. It is reccomended that users change the return type in their applications.</p>
+<h2><a class="anchor" id="autotoc_md32"></a>
+Removal of legacy functions</h2>
+<p>Neural Network(NN) operators which do not follow the quantization specification of TensorFlow Lite for Microcontrollers is removed. Existing users can use CMSIS 5.9.0 release to continue using it.</p>
+<p>As a consequence of this, the data type aliases q7_t, q15_t, q31_t and q63_t are replaced by int8_t, int16_t, int32_t, int64_t respectively.</p>
+<h2><a class="anchor" id="autotoc_md33"></a>
+New operators</h2>
+<p>Scalar implementation of LSTM with unit tests. We plan to add optimizations for DSP extension and Multi Vector Extension(MVE) in the next release.</p>
+<h2><a class="anchor" id="autotoc_md34"></a>
+Optimizations</h2>
+<p>These are new optimizations to existing operators.</p>
+<ul>
 <li>DSP extension optimization for int16 average pooling</li>
 <li>MVE optimization for int16 max and average pooling</li>
 <li>MVE optimization for int16 add and mul</li>
@@ -277,12 +380,13 @@ $(document).ready(function(){initNavTree('rev_hist.html',''); initResizable(); }
 <li>MVE and DSP extension optimization for int16 depthwise convolution</li>
 <li>MVE and DSP extension optimization for non-unity stride 1x1 convolution</li>
 </ul>
-<p class="endtd">Performance Improvements</p><ul>
+<h2><a class="anchor" id="autotoc_md35"></a>
+Performance improvements</h2>
+<ul>
 <li>3x3 depthwise convolution for DSP extension</li>
-<li>1x1 convolution for MVE   </li>
+<li>1x1 convolution for MVE</li>
 </ul>
-</td></tr>
-</table>
+<p><a href="https://github.com/ARM-software/CMSIS-NN/compare/f038ca8b37408ad15fd0a4596b4f9e5e5d3698aa...v4.0.0">Full changelog</a> </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 </div><!-- doc-content -->

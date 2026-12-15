@@ -9,6 +9,5 @@ var searchData=
   ['hidden_5fstate_6',['hidden_state',['../group__genPubTypes.html#a0c37ad8344331b913794156ecacb0e02',1,'cmsis_nn_lstm_context']]],
   ['hidden_5fweights_7',['hidden_weights',['../group__genPubTypes.html#a822efa920fc0cc1c0d75001fb134b545',1,'cmsis_nn_lstm_gate::hidden_weights()'],['../group__genPubTypes.html#a98ffd3b1a353c047bedfe88693e079cf',1,'cmsis_nn_lstm_gate_f32::hidden_weights()'],['../group__genPubTypes.html#a9ee227a5be189426ad35a99b471f7071',1,'cmsis_nn_lstm_gate_f16::hidden_weights()']]],
   ['high_8',['high',['../group__genPrivTypes.html#a7e65ea59ece55b5ce83cf47cd4a05b8c',1,'arm_nn_double']]],
-  ['history_2emd_9',['history.md',['../history_8md.html',1,'']]],
-  ['history_2etxt_10',['history.txt',['../history_8txt.html',1,'']]]
+  ['history_2emd_9',['history.md',['../history_8md.html',1,'']]]
 ];

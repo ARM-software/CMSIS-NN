@@ -26,7 +26,51 @@ var NAVTREE =
 [
   [ "CMSIS-NN", "index.html", [
     [ "CMSIS NN Software Library", "index.html", "index" ],
-    [ "Revision History", "rev_hist.html", null ],
+    [ "Revision History", "rev_hist.html", [
+      [ "8.1.1-dev", "rev_hist.html#autotoc_md0", null ],
+      [ "8.1.0", "rev_hist.html#autotoc_md1", [
+        [ "New operators and features", "rev_hist.html#autotoc_md2", null ],
+        [ "Optimizations", "rev_hist.html#autotoc_md3", null ],
+        [ "Bug fixes", "rev_hist.html#autotoc_md4", null ],
+        [ "General improvements", "rev_hist.html#autotoc_md5", null ]
+      ] ],
+      [ "8.0.0", "rev_hist.html#autotoc_md6", [
+        [ "New operators and features", "rev_hist.html#autotoc_md7", null ],
+        [ "Optimizations", "rev_hist.html#autotoc_md8", null ],
+        [ "Bug fixes", "rev_hist.html#autotoc_md9", null ],
+        [ "General improvements", "rev_hist.html#autotoc_md10", null ]
+      ] ],
+      [ "7.0.0", "rev_hist.html#autotoc_md11", [
+        [ "New operators and features", "rev_hist.html#autotoc_md12", null ],
+        [ "Optimizations", "rev_hist.html#autotoc_md13", null ],
+        [ "API changes", "rev_hist.html#autotoc_md14", null ]
+      ] ],
+      [ "6.0.0", "rev_hist.html#autotoc_md15", [
+        [ "API changes", "rev_hist.html#autotoc_md16", null ],
+        [ "Performance improvements", "rev_hist.html#autotoc_md17", null ],
+        [ "New features", "rev_hist.html#autotoc_md18", null ],
+        [ "General improvements", "rev_hist.html#autotoc_md19", null ]
+      ] ],
+      [ "5.0.0", "rev_hist.html#autotoc_md20", [
+        [ "API changes", "rev_hist.html#autotoc_md21", null ],
+        [ "Performance improvements", "rev_hist.html#autotoc_md22", null ],
+        [ "New features", "rev_hist.html#autotoc_md23", null ],
+        [ "General improvements", "rev_hist.html#autotoc_md24", null ]
+      ] ],
+      [ "4.1.0", "rev_hist.html#autotoc_md25", [
+        [ "Performance improvements", "rev_hist.html#autotoc_md26", null ],
+        [ "New features", "rev_hist.html#autotoc_md27", null ],
+        [ "General improvements", "rev_hist.html#autotoc_md28", null ],
+        [ "Bug fixes", "rev_hist.html#autotoc_md29", null ]
+      ] ],
+      [ "4.0.0", "rev_hist.html#autotoc_md30", [
+        [ "Return type change", "rev_hist.html#autotoc_md31", null ],
+        [ "Removal of legacy functions", "rev_hist.html#autotoc_md32", null ],
+        [ "New operators", "rev_hist.html#autotoc_md33", null ],
+        [ "Optimizations", "rev_hist.html#autotoc_md34", null ],
+        [ "Performance improvements", "rev_hist.html#autotoc_md35", null ]
+      ] ]
+    ] ],
     [ "Todo List", "todo.html", null ],
     [ "API Reference", "modules.html", "modules" ],
     [ "Data Structures", "annotated.html", [

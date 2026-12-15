@@ -1,7 +1,7 @@
 //--- list of versions ---
 const versions = {
+    "main": "8.1.1-dev0",
     "latest": "8.1.0",
-    "main": "8.0.1-dev34",
     "v8.0.0": "8.0.0",
     "v7.0.0": "7.0.0",
     "v6.0.0": "6.0.0",
