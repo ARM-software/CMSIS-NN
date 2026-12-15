@@ -34,9 +34,7 @@
 static void compare_and_replace_if_larger_q7(int8_t *base, const int8_t *target, int32_t length)
 {
 #if defined(ARM_MATH_MVEI)
-    int32_t loop_count = (length + 15) / 16;
-    for (int i = 0; i < loop_count; i++)
-    {
+    do {
         mve_pred16_t p = vctp8q((uint32_t)length);
         const int8x16_t op_1 = vldrbq_z_s8(base, p);
         const int8x16_t op_2 = vldrbq_z_s8(target, p);
@@ -45,7 +43,7 @@ static void compare_and_replace_if_larger_q7(int8_t *base, const int8_t *target,
         base += 16;
         target += 16;
         length -= 16;
-    }
+    } while (length > 0);
 #else
     int8_t *dst = base;
     const int8_t *src = target;
@@ -97,12 +95,10 @@ static void compare_and_replace_if_larger_q7(int8_t *base, const int8_t *target,
 static void clamp_output(int8_t *source, int32_t length, const int32_t act_min, const int32_t act_max)
 {
 #if defined(ARM_MATH_MVEI)
-    int32_t loop_count = (length + 15) / 16;
     const int8x16_t vmin = vdupq_n_s8((int8_t)act_min);
     const int8x16_t vmax = vdupq_n_s8((int8_t)act_max);
 
-    for (int i = 0; i < loop_count; i++)
-    {
+    do {
         mve_pred16_t p = vctp8q((uint32_t)length);
         length -= 16;
         const int8x16_t src = vldrbq_z_s8(source, p);
@@ -110,7 +106,7 @@ static void clamp_output(int8_t *source, int32_t length, const int32_t act_min, 
         res = vminq_x_s8(res, vmax, p);
         vstrbq_p_s8(source, res, p);
         source += 16;
-    }
+    } while (length > 0);
 #else
     union arm_nnword in;
     int32_t cnt = length >> 2;
