@@ -1292,22 +1292,6 @@ __STATIC_FORCEINLINE void arm_memset_s8(int8_t *dst, const int8_t val, uint32_t 
 #endif
 }
 
-__STATIC_FORCEINLINE void arm_memcpy_s16(int16_t *__RESTRICT dst, const int16_t *__RESTRICT src, uint32_t block_size)
-{
-#if defined(ARM_MATH_MVEI)
-    __asm volatile("   wlstp.16                 lr, %[cnt], 1f            \n"
-                   "2:                                                    \n"
-                   "   vldrh.16                 q0, [%[in]], #16          \n"
-                   "   vstrh.16                 q0, [%[out]], #16         \n"
-                   "   letp                     lr, 2b                    \n"
-                   "1:                                                    \n"
-                   : [in] "+r"(src), [out] "+r"(dst)
-                   : [cnt] "r"(block_size)
-                   : "q0", "memory", "r14");
-#else
-    memcpy(dst, src, block_size * sizeof(int16_t));
-#endif
-}
 
 #if defined(ARM_MATH_DSP)
 
@@ -1835,6 +1819,30 @@ __STATIC_FORCEINLINE void arm_memcpy_s8(int8_t *__RESTRICT dst, const int8_t *__
                    : "q0", "memory", "r14");
 #else
     memcpy(dst, src, block_size);
+#endif
+}
+
+/**
+ * @brief           memcpy s16 optimized for MVE
+ * @param[in, out]  dst         Destination pointer
+ * @param[in]       src         Source pointer.
+ * @param[in]       block_size  Number of elements to copy.
+ *
+ */
+__STATIC_FORCEINLINE void arm_memcpy_s16(int16_t *__RESTRICT dst, const int16_t *__RESTRICT src, uint32_t block_size)
+{
+#if defined(ARM_MATH_MVEI)
+    __asm volatile("   wlstp.16                 lr, %[cnt], 1f            \n"
+                   "2:                                                    \n"
+                   "   vldrh.16                 q0, [%[in]], #16          \n"
+                   "   vstrh.16                 q0, [%[out]], #16         \n"
+                   "   letp                     lr, 2b                    \n"
+                   "1:                                                    \n"
+                   : [in] "+r"(src), [out] "+r"(dst)
+                   : [cnt] "r"(block_size)
+                   : "q0", "memory", "r14");
+#else
+    memcpy(dst, src, block_size * sizeof(int16_t));
 #endif
 }
 
