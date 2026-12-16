@@ -92,6 +92,7 @@ function(add_cmsis_nn_unit_test_executable)
     set_property(GLOBAL PROPERTY cmsis_nn_unit_test_executables "${tmp}")
 endfunction(add_cmsis_nn_unit_test_executable)
 
+add_subdirectory(TestCases/test_arm_nn_divide_by_power_of_two)
 add_subdirectory(TestCases/test_arm_avgpool_s16)
 add_subdirectory(TestCases/test_arm_avgpool_s8)
 add_subdirectory(TestCases/test_arm_batch_matmul_s8)
