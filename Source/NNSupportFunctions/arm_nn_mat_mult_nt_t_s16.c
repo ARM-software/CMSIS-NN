@@ -336,6 +336,7 @@ arm_cmsis_nn_status arm_nn_mat_mult_nt_t_s16(const int16_t *lhs,
         }
     }
 
+    return ARM_CMSIS_NN_SUCCESS;
 #else
     (void)lhs;
     (void)rhs;
@@ -346,13 +347,11 @@ arm_cmsis_nn_status arm_nn_mat_mult_nt_t_s16(const int16_t *lhs,
     (void)activation_max;
     (void)bias_data;
     (void)lhs_rows;
-    (void)lhs_rows;
     (void)rhs_rows;
     (void)rhs_cols;
 
     return ARM_CMSIS_NN_NO_IMPL_ERROR;
 #endif
-    return ARM_CMSIS_NN_SUCCESS;
 }
 
 /**
