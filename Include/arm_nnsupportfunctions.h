@@ -1702,7 +1702,7 @@ __STATIC_FORCEINLINE int32_t arm_nn_divide_by_power_of_two(const int32_t dividen
     return result;
 #else
     int32_t result = 0;
-    const int32_t remainder_mask = (1 << exponent) - 1;
+    const int32_t remainder_mask = (int32_t)(((int64_t)1 << exponent) - 1);
     int32_t remainder = remainder_mask & dividend;
 
     // Basic division
