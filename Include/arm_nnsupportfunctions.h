@@ -1292,7 +1292,6 @@ __STATIC_FORCEINLINE void arm_memset_s8(int8_t *dst, const int8_t val, uint32_t 
 #endif
 }
 
-
 #if defined(ARM_MATH_DSP)
 
 /**

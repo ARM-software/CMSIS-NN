@@ -34,7 +34,8 @@
 static void compare_and_replace_if_larger(int16_t *base, const int16_t *target, int32_t length)
 {
 #if defined(ARM_MATH_MVEI)
-    do {
+    do
+    {
         mve_pred16_t p = vctp16q((uint32_t)length);
         const int16x8_t op_1 = vldrhq_z_s16(base, p);
         const int16x8_t op_2 = vldrhq_z_s16(target, p);
@@ -86,7 +87,8 @@ static void clamp_output(int16_t *source, int32_t length, const int16_t act_min,
     const int16x8_t min = vdupq_n_s16((int16_t)act_min);
     const int16x8_t max = vdupq_n_s16((int16_t)act_max);
 
-    do {
+    do
+    {
         mve_pred16_t p = vctp16q((uint32_t)length);
         length -= 8;
         const int16x8_t src = vldrhq_z_s16(source, p);
