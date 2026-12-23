@@ -54,7 +54,8 @@ void arm_relu_q15(int16_t *data, uint16_t size)
     int16_t *input = data;
     int16x8_t vec_data;
     int32_t block_count = (int32_t)size;
-    do {
+    do
+    {
         mve_pred16_t p = vctp16q(block_count);
         vec_data = vld1q_z_s16(input, p);
         vec_data = vmaxq_x_s16(vec_data, vdupq_n_s16(0), p);
