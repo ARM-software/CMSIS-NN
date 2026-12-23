@@ -23,7 +23,7 @@
  * Description:  Q7 version of ReLU
  *
  * $Date:        23 December 2026
- * $Revision:    V.1.3.1
+ * $Revision:    V.1.2.2
  *
  * Target :  Arm(R) M-Profile Architecture
  *
