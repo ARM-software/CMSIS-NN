@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright 2022-2023 Arm Limited and/or its affiliates <open-source-office@arm.com>
+ * SPDX-FileCopyrightText: Copyright 2026 Arm Technology (China) Co., Ltd.
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -21,8 +22,8 @@
  * Title:        arm_max_pool_s16.c
  * Description:  Pooling function implementations
  *
- * $Date:        27 November 2023
- * $Revision:    V.2.2.0
+ * $Date:        24 December 2026
+ * $Revision:    V.2.2.1
  *
  * Target Processor:  Cortex-M CPUs
  *
@@ -34,8 +35,7 @@
 static void compare_and_replace_if_larger(int16_t *base, const int16_t *target, int32_t length)
 {
 #if defined(ARM_MATH_MVEI)
-    int32_t loop_count = (length + 7) / 8;
-    for (int i = 0; i < loop_count; i++)
+    do
     {
         mve_pred16_t p = vctp16q((uint32_t)length);
         const int16x8_t op_1 = vldrhq_z_s16(base, p);
@@ -45,7 +45,7 @@ static void compare_and_replace_if_larger(int16_t *base, const int16_t *target, 
         base += 8;
         target += 8;
         length -= 8;
-    }
+    } while (length > 0);
 #else
     int16_t *dst = base;
     const int16_t *src = target;
@@ -88,8 +88,7 @@ static void clamp_output(int16_t *source, int32_t length, const int16_t act_min,
     const int16x8_t min = vdupq_n_s16((int16_t)act_min);
     const int16x8_t max = vdupq_n_s16((int16_t)act_max);
 
-    int32_t loop_count = (length + 7) / 8;
-    for (int i = 0; i < loop_count; i++)
+    do
     {
         mve_pred16_t p = vctp16q((uint32_t)length);
         length -= 8;
@@ -98,7 +97,7 @@ static void clamp_output(int16_t *source, int32_t length, const int16_t act_min,
         res = vminq_x_s16(res, max, p);
         vstrhq_p_s16(source, res, p);
         source += 8;
-    }
+    } while (length > 0);
 #else
     union arm_nnword in;
     int32_t cnt = length >> 1;
@@ -199,7 +198,7 @@ arm_cmsis_nn_status arm_max_pool_s16(const cmsis_nn_context *ctx,
 
                         if (count == 0)
                         {
-                            memcpy(dst, start, channel_in * sizeof(int16_t));
+                            arm_memcpy_s16(dst, start, channel_in);
                             count++;
                         }
                         else
