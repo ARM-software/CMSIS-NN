@@ -57,7 +57,8 @@ class ConvSettings(TestSettings):
                  interpreter="tensorflow",
                  int4_weights=False,
                  weights_min=TestSettings.INT32_MIN,
-                 weights_max=TestSettings.INT32_MAX):
+                 weights_max=TestSettings.INT32_MAX,
+                 output_padding=None):
         super().__init__(dataset,
                          testtype,
                          regenerate_weights,
@@ -93,6 +94,10 @@ class ConvSettings(TestSettings):
 
         self.weights_min = weights_min
         self.weights_max = weights_max
+
+        if output_padding is not None and self.test_type != 'transpose_conv':
+            raise RuntimeError("ERROR: output_padding is only supported for transpose_conv")
+        self.output_padding = output_padding
 
         if int16xint8_int32:
             if not self.is_int16xint8:
@@ -368,6 +373,7 @@ class ConvSettings(TestSettings):
                                                                      kernel_size=(self.filter_y, self.filter_x),
                                                                      strides=(self.stride_y, self.stride_x),
                                                                      padding=self.padding,
+                                                                     output_padding=self.output_padding,
                                                                      input_shape=input_shape[1:],
                                                                      dilation_rate=(self.dilation_y,
                                                                                     self.dilation_x),

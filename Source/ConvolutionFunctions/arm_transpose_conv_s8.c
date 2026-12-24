@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright 2023-2024 Arm Limited and/or its affiliates <open-source-office@arm.com>
+ * SPDX-FileCopyrightText: Copyright 2023-2024, 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
  *
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -21,8 +21,8 @@
  * Title:        arm_transpose_conv_s8.c
  * Description:  s8 version of transposed convolution using symmetric quantization.
  *
- * $Date:        05 November 2026
- * $Revision:    V.2.0.2
+ * $Date:        24 December 2026
+ * $Revision:    V.2.0.3
  *
  * Target :  Arm(R) M-Profile Architecture
  *
@@ -88,7 +88,9 @@ arm_cmsis_nn_status arm_transpose_conv_s8(const cmsis_nn_context *ctx,
     const int32_t out_offset = transpose_conv_params->output_offset;
     const int32_t input_offset = transpose_conv_params->input_offset;
 
-    const int32_t buf_x_elements = ((input_x - 1) * stride_x + MAX(filter_x, stride_x));
+    // The output can extend past the last filter position, e.g. when output padding is used. The buffer has to cover
+    // those columns as well since they are read when the output is written.
+    const int32_t buf_x_elements = MAX((input_x - 1) * stride_x + MAX(filter_x, stride_x), pad_x + output_x);
     const int32_t buf_x = buf_x_elements * output_ch;
     const int32_t buf_y = MAX(filter_y, stride_y);
     const int32_t buf_size = buf_y * buf_x;
@@ -222,59 +224,57 @@ arm_cmsis_nn_status arm_transpose_conv_s8(const cmsis_nn_context *ctx,
             }
         }
 
-        // Write leftover rows
-        for (int y = 0; y < filter_y - stride_y; y++)
+        // Write the rows that were not flushed above. buf_row is at the next output row to write.
+        for (int y = MIN(output_y, MAX(0, input_y * stride_y - pad_y)); y < output_y; y++)
         {
             int32_t *buf_out = buf + buf_row;
-            if ((input_y * stride_y + y >= pad_y) && (input_y * stride_y + y < pad_y + output_y))
-            {
-                buf_out += output_ch * pad_x;
+            buf_out += output_ch * pad_x;
 #if defined(ARM_MATH_MVEI)
-                for (int x = 0; x < output_x; x++)
+            for (int x = 0; x < output_x; x++)
+            {
+                const int32_t *mult_ptr = output_multiplier;
+                const int32_t *shift_ptr = output_shift;
+
+                int channel_count = output_ch;
+                for (; channel_count > 0; channel_count -= 4)
                 {
-                    const int32_t *mult_ptr = output_multiplier;
-                    const int32_t *shift_ptr = output_shift;
+                    mve_pred16_t p = vctp32q((uint32_t)channel_count);
 
-                    int channel_count = output_ch;
-                    for (; channel_count > 0; channel_count -= 4)
-                    {
-                        mve_pred16_t p = vctp32q((uint32_t)channel_count);
-
-                        int32x4_t result = vldrwq_z_s32(buf_out, p);
-                        buf_out += 4;
-                        result = arm_requantize_mve_32x4(result, vldrwq_z_s32(mult_ptr, p), vldrwq_z_s32(shift_ptr, p));
-                        mult_ptr += 4;
-                        shift_ptr += 4;
-                        result = vaddq_n_s32(result, out_offset);
-                        result = vmaxq_s32(result, vdupq_n_s32(activation_min));
-                        result = vminq_s32(result, vdupq_n_s32(activation_max));
-                        vstrbq_p_s32(output, result, p);
-                        output += 4;
-                    }
-
-                    // Correct pointer overshoot due to predication
-                    buf_out += channel_count;
-                    output += channel_count;
+                    int32x4_t result = vldrwq_z_s32(buf_out, p);
+                    buf_out += 4;
+                    result = arm_requantize_mve_32x4(result, vldrwq_z_s32(mult_ptr, p), vldrwq_z_s32(shift_ptr, p));
+                    mult_ptr += 4;
+                    shift_ptr += 4;
+                    result = vaddq_n_s32(result, out_offset);
+                    result = vmaxq_s32(result, vdupq_n_s32(activation_min));
+                    result = vminq_s32(result, vdupq_n_s32(activation_max));
+                    vstrbq_p_s32(output, result, p);
+                    output += 4;
                 }
-#else
-                for (int x = 0; x < output_x; x++)
-                {
-                    const int32_t *output_multiplier_ptr = output_multiplier;
-                    const int32_t *output_shift_ptr = output_shift;
 
-                    for (int z = 0; z < output_ch; z++)
-                    {
-                        int32_t result = *buf_out++;
-
-                        result = arm_nn_requantize(result, *output_multiplier_ptr++, *output_shift_ptr++);
-                        result += out_offset;
-                        result = MAX(result, activation_min);
-                        result = MIN(result, activation_max);
-                        *output++ = result;
-                    }
-                }
-#endif
+                // Correct pointer overshoot due to predication
+                buf_out += channel_count;
+                output += channel_count;
             }
+#else
+            for (int x = 0; x < output_x; x++)
+            {
+                const int32_t *output_multiplier_ptr = output_multiplier;
+                const int32_t *output_shift_ptr = output_shift;
+
+                for (int z = 0; z < output_ch; z++)
+                {
+                    int32_t result = *buf_out++;
+
+                    result = arm_nn_requantize(result, *output_multiplier_ptr++, *output_shift_ptr++);
+                    result += out_offset;
+                    result = MAX(result, activation_min);
+                    result = MIN(result, activation_max);
+                    *output++ = result;
+                }
+            }
+#endif
+
             buf_row = (buf_row + buf_x) % buf_size;
         }
 
